@@ -1,0 +1,20 @@
+apiVersion: yongol/v1
+kind: Project
+metadata:
+  name: certman
+  version: "0.1.0"
+  description: 지정 원본의 인증서를 교체하고 실제 반영 상태를 확인한다.
+roles: []
+backend:
+  module: certman
+  controller: [opencli, openapi]
+  auth: {type: tongmun}
+  http:
+    port: 8080
+    body_limit: 8KiB
+    header_limit: 16KiB
+  observability:
+    metrics: {enabled: false}
+  tangdown: ko
+frontend:
+  enabled: false

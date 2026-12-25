@@ -1,0 +1,102 @@
+openapi: 3.1.0
+info:
+  title: CertMan
+  version: "0.1.0"
+tags:
+  - name: web
+paths:
+  /certman/:
+    get:
+      operationId: ReadPage
+      tags: [web]
+      summary: 인증서 상태
+      security: []
+      parameters:
+        - {name: X-Tongmun-Email, in: header, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: 원본 인증서 현황
+          content:
+            text/html:
+              schema: {type: string}
+        "401": {$ref: '#/components/responses/Error'}
+        "403": {$ref: '#/components/responses/Error'}
+        "503": {$ref: '#/components/responses/Error'}
+  /api/certman/commands:
+    get:
+      operationId: CommandSet
+      tags: [web]
+      summary: 명령 목록
+      security: []
+      parameters:
+        - {name: X-Tongmun-Email, in: header, required: true, schema: {type: string}}
+        - {name: X-Tongmun-Trace-Id, in: header, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: 명령 목록
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandSetResponse'}
+        "400": {$ref: '#/components/responses/Error'}
+        "401": {$ref: '#/components/responses/Error'}
+        "403": {$ref: '#/components/responses/Error'}
+        "503": {$ref: '#/components/responses/Error'}
+  /api/certman/commands/status:
+    get:
+      operationId: ReadStatus
+      tags: [web]
+      summary: 인증서 상태
+      security: []
+      parameters:
+        - {name: X-Tongmun-Email, in: header, required: true, schema: {type: string}}
+        - {name: X-Tongmun-Trace-Id, in: header, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: 인증서 상태
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReadStatusResponse'}
+        "400": {$ref: '#/components/responses/Error'}
+        "401": {$ref: '#/components/responses/Error'}
+        "403": {$ref: '#/components/responses/Error'}
+        "503": {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    CommandSetResponse:
+      type: object
+      required: [service, commands]
+      properties:
+        service: {type: string}
+        commands:
+          type: array
+          items:
+            type: object
+            required: [operationId, path, parameters, output]
+            properties:
+              operationId: {type: string}
+              path: {type: string}
+              parameters: {type: array, items: {type: string}}
+              output: {type: object, additionalProperties: {type: string}}
+    ReadStatusResponse:
+      type: object
+      required: [domain, stage, fingerprint, expires, checked, decision, observe_only]
+      properties:
+        domain: {type: string}
+        stage: {type: string}
+        fingerprint: {type: string}
+        expires: {type: string}
+        checked: {type: string}
+        decision: {type: boolean}
+        observe_only: {type: boolean}
+    Error:
+      type: object
+      required: [code, error]
+      properties:
+        code: {type: string}
+        error: {type: string}
+  responses:
+    Error:
+      description: 요청을 처리하지 못함
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

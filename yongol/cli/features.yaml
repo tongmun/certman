@@ -1,0 +1,29 @@
+features:
+  - id: app
+    name: 인증서 배포
+    desc: 등록한 대상의 인증서를 검증하고 배포한다.
+    ops:
+      - op: Serve
+        path: certman serve
+        desc: 지정된 TLS Secret을 대조하고 바스티온 배포와 보고를 반복한다.
+        public: true
+      - op: Receive
+        path: certman receive
+        desc: 강제 SSH 명령으로 수신한 단일 대상의 TLS 인증서 쌍을 검증하고 원본 서비스를 확인한다.
+        public: true
+  - id: web
+    name: 인증서 현황
+    desc: 통문이 허가한 사용자에게 원본 확인 결과를 보여 준다.
+    ops:
+      - op: ReadPage
+        path: GET /certman/
+        desc: 인증서 상태 화면을 읽는다.
+        public: true
+      - op: CommandSet
+        path: GET /api/certman/commands
+        desc: 인증서 조회 명령을 나열한다.
+        public: true
+      - op: ReadStatus
+        path: GET /api/certman/commands/status
+        desc: 인증서 반영 상태와 만료 시각을 조회한다.
+        public: true
