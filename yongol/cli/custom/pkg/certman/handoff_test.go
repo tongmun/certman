@@ -51,6 +51,56 @@ func TestObserveOnly(t *testing.T) {
 	}
 }
 
+func TestPageStates(t *testing.T) {
+	t.Cleanup(func() { latest.Store(nil); active.Store(nil) })
+	now := time.Now()
+	id := identity{strings.Repeat("a", 64), now.Add(time.Hour)}
+	const (
+		attempt = "<dt>마지막 확인 시도 (UTC)</dt>"
+		unseen  = "<dt>최근 관측 시각 (UTC)</dt><dd>미관측</dd>"
+		off     = "자동 교체는 꺼져"
+		replace = "원본 인증서를 교체합니다"
+	)
+	seen := func(at time.Time) string { return "<dt>최근 관측 시각 (UTC)</dt><dd>" + stamp(at) + "</dd>" }
+	for _, tc := range []struct {
+		name         string
+		observeOnly  bool
+		status       *status
+		want, absent []string
+	}{
+		{"pending", false, nil,
+			[]string{"<h2>첫 확인을 기다리고 있습니다</h2>", unseen, "<dt>만료 시각 (UTC)</dt><dd>미관측</dd>", "<dt>SHA-256 지문</dt><dd>미관측</dd>"},
+			[]string{"<dt>원본</dt>", attempt, off, replace}},
+		{"observed", true, &status{report{Domain: name, receipt: receipt{"observed", id}}, now},
+			[]string{"<h2>원본 지문 일치</h2>", "<dd>" + name + "</dd>", seen(now), stamp(id.Expires), id.Fingerprint, off},
+			[]string{"미관측", attempt, replace}},
+		{"unreachable", false, &status{report{Domain: name, receipt: receipt{Stage: "unreachable"}}, now},
+			[]string{"<h2>연결 재시도</h2>", unseen, attempt + "<dd>" + stamp(now) + "</dd>", replace},
+			[]string{off}},
+		{"stale", true, &status{report{Domain: name, receipt: receipt{"observed", id}}, now.Add(-9 * time.Minute)},
+			[]string{`<h2 class="tm-error">확인 지연</h2>`, seen(now.Add(-9 * time.Minute))},
+			[]string{"미관측", attempt}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			active.Store(&runtime{observeOnly: tc.observeOnly})
+			latest.Store(tc.status)
+			var out strings.Builder
+			must(t, page.Execute(&out, snapshot()))
+			body := out.String()
+			for _, s := range append(tc.want, "<title>CertMan · 통문</title>", "<h1>CertMan</h1>", "<small>읽기 전용</small>", "원본 서버가 제공하는 인증서") {
+				if !strings.Contains(body, s) {
+					t.Errorf("missing %q", s)
+				}
+			}
+			for _, s := range tc.absent {
+				if strings.Contains(body, s) {
+					t.Errorf("unexpected %q", s)
+				}
+			}
+		})
+	}
+}
+
 func TestPageAndCommand(t *testing.T) {
 	t.Cleanup(func() { latest.Store(nil); active.Store(nil) })
 	active.Store(&runtime{observeOnly: true})
