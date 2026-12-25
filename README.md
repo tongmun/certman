@@ -1,6 +1,6 @@
 # CertMan
 
-![버전 v0.1.0](https://img.shields.io/badge/version-v0.1.0-444444) [![통문 설치판 v0.0.1](https://img.shields.io/badge/tongctl-v0.0.1-222222)](https://github.com/tongmun/tongctl/releases/tag/v0.0.1)
+![버전 v0.0.1](https://img.shields.io/badge/version-v0.0.1-444444) [![통문 설치판 v0.0.1](https://img.shields.io/badge/tongctl-v0.0.1-222222)](https://github.com/tongmun/tongctl/releases/tag/v0.0.1)
 
 cert-manager가 갱신한 인증서를 지정한 Apache 원본에 반영하는 용골 기반 쿠버토문이다. 발급이나 DNS 변경은 cert-manager가 담당한다. CertMan은 원본이 실제로 제공하는 인증서를 확인한다.
 

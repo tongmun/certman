@@ -2,7 +2,7 @@ opencliVersion: 1.0.0-alpha.16
 info:
   title: CertMan
   summary: 인증서 반영과 수신
-  version: 0.1.0
+  version: 0.0.1
   binary: certman
 commands:
   "certman serve":

@@ -4,7 +4,7 @@
 
 ## 카탈로그와 마운트
 
-- 토문 이름은 `certman`, 버전은 `0.1.0`이다. 이미지는 생성한 Linux 정적 실행 파일과 CA 인증서 묶음으로 만든다. 카탈로그에는 등록한 이미지의 실제 digest를 사용한다.
+- 토문 이름은 `certman`, 버전은 `0.0.1`이다. 이미지는 생성한 Linux 정적 실행 파일과 CA 인증서 묶음으로 만든다. 카탈로그에는 등록한 이미지의 실제 digest를 사용한다.
 - 실행은 비루트 65532, 읽기 전용 루트, 권한 상승 금지, 서비스 계정 토큰 마운트 해제다. 이미지 기본 명령은 `certman serve`, 동시 실행 수는 대상별 1이다. SSH 수신기는 별도 바스티온에 둔다.
 - 발행 범위는 `certman.status` 하나이며 구독은 없다. 내부 8080에서 통문이 허가한 `ReadPage`, `CommandSet`, `ReadStatus`만 제공한다. 배포 카탈로그에 [OpenAPI](../yongol/cli/api/openapi.yaml)와 생성본 authz.json의 각 SHA-256을 기록한다. TRMan의 기존 `TONGMUN_CLIENT_URL`, `TONGMUN_CLIENT_INSTANCE`, `TONGMUN_CLIENT_CA_FILE`, `TONGMUN_CLIENT_CERT_FILE`, `TONGMUN_CLIENT_KEY_FILE`를 사용한다. 송신은 DNS, MsgMan mTLS와 승인한 바스티온 SSH로 제한한다.
 
