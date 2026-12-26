@@ -6,7 +6,30 @@ cert-manager가 갱신한 인증서를 지정한 Apache 원본에 반영하는 �
 
 현재 격리 시험을 통과했다. 운영 클러스터 등록과 인증서 인계는 별도 승인 단계다. 이 저장소의 시험은 실발급, DNS, AWS, 외부 SSH, 운영 Secret에 접근하지 않는다.
 
-## 동작
+## 고급3 기본 설치와 범용 Certbot 대상
+
+고급3에서는 CertMan을 기본으로 설치한다. [초기 설치 묶음](k8s/init.json)은 패키지 설치기가 이미지 지문을 확정하고 승인된 SSH 대상 한 곳으로만 송신을 허용한 뒤 사용한다. 0으로 채운 템플릿 지문은 실제 이미지가 아니다.
+
+지정한 호스트가 자체적으로 Let's Encrypt 인증서를 관리하는 경우 기존 웹서버와 Certbot을 유지한다. 바스티온 외에도 동일한 수신 계약을 갖춘 서버를 등록할 수 있다. 한 인스턴스가 한 도메인을 관리한다. 설정 변경은 승인된 ConfigMap을 갱신하고 인스턴스를 재기동해야 반영된다.
+
+```json
+{
+  "mode": "certbot",
+  "domain": "origin.example.test",
+  "observe_only": false,
+  "ssh": "bastion.example.test:22",
+  "host_key": "SHA256:<호스트 공개키 지문>",
+  "key_file": "/run/origin-ssh/id_ed25519"
+}
+```
+
+- 이 모드에서는 웹서버 인증서 개인 키와 DNS 권한을 원본에 남긴다. 파드는 설치기가 준비한 `certman-config`와 `certman-origin-ssh`를 읽고 MsgMan에 등록한다. cert-manager가 만드는 `certman-client-tls`는 메시지 연결 전용이다.
+- SSH 계정 `certman`의 강제 명령에 JSON 한 건을 보낸다. `Domain`은 등록한 도메인, `Pair`는 null이며 `operation`은 inspect 또는 renew다. 수신기는 설치 시 고정한 대상만 다루며 임의 명령을 받지 않는다. 기존 Apache용 receive와 별도의 수신 계약이다.
+- 기동 시와 이후 12시간마다 갱신 필요 여부를 Certbot에 확인한다. 강제 갱신하지 않는다. 관측 전용은 갱신을 요청하지 않는다. 갱신 성공·실패 모두 새 SSH 세션에서 다시 조회하고 평소에는 5분마다 재확인한다.
+- 수신기가 실제 SNI 연결의 체인과 도메인을 확인한 뒤 반환한 `verified`, `domain`, `stage=current`, `served.fingerprint`, `served.expires`, `disk_fingerprint`를 검증한다. 소문자 SHA-256 지문이 일치하고 만료 전이어야 한다. 전송 장애는 1분, 갱신 실패는 1시간 뒤 재시도한다. 갱신 오류는 조회 성공만으로 해제되지 않는다.
+- 최근 8분 이내 정상 상태이고 인증서가 유효할 때에만 준비 검사 TCP 8081을 연다. HTTP 8080은 통문에서만 접근한다. 인증서 조회 성공과 실제 재발급은 별도 사건이다.
+
+## 기존 Secret 배포 모드
 
 - 최초 인계 시 양쪽 설정에 `observe_only: true`를 적는다. 공개 지문 하나만 비교하므로 서버 키를 가져오거나 재발급하지 않는다. 수신기도 이 모드에서는 파일 교체와 키 입력을 거절한다. 만료 30일 전부터 인계가 필요하다는 상태를 발행한다. 설정을 생략하면 기동하지 않는다.
 - 통문과 RoleMan이 인가한 요청에만 `/certman/` 화면, `/api/certman/commands` 및 `/api/certman/commands/status`를 제공한다. 8080은 통문 전용 내부 포트다. 명령은 상태 조회만 제공한다. 8분 이상 확인하지 못하면 지연으로 표시한다.

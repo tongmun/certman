@@ -106,12 +106,12 @@ func (v verifier) verify(p pair) (identity, error) {
 	return certificateID(leaf), nil
 }
 
-type facts struct{ valid, same, oldValid, older, failed, expiring, critical, retryable bool }
+type facts struct{ valid, same, oldValid, older, failed, expiring, critical, retryable, due, observe bool }
 type verdict = func(tm.Context, tm.Backing) (float64, any)
 
 func (f facts) holds(check verdict) bool {
 	c := tm.NewContext()
-	c.Set("rotation", map[string]any{"valid": f.valid, "same": f.same, "oldValid": f.oldValid, "older": f.older,
+	c.Set("rotation", map[string]any{"due": f.due, "observe": f.observe, "valid": f.valid, "same": f.same, "oldValid": f.oldValid, "older": f.older,
 		"failed": f.failed, "expiring": f.expiring, "critical": f.critical, "retryable": f.retryable})
 	score, detail := check(c, nil)
 	_, failed := detail.(error)

@@ -96,7 +96,7 @@ var page = template.Must(template.New("certman").Parse(ui.Render(`<!doctype html
 <style>/*TONGMUN_UI*/.cert{overflow-wrap:anywhere}.cert dd{margin:0 0 1em}.cert code{font-size:.9em}</style></head>
 <body><main class="shell"><header class="top">{{TONGMUN_HOME}}<small>읽기 전용</small></header>
 <section class="tm-heading"><h1>CertMan</h1><a class="button" href="/certman/">새로고침</a></section>
-<p class="tm-muted">원본 서버가 제공하는 인증서의 지문과 만료 시각을 확인합니다.{{if ne .Stage "pending"}} {{if .ObserveOnly}}자동 교체는 꺼져 있습니다.{{else}}지정된 TLS Secret이 갱신되면 원본 인증서를 교체합니다.{{end}}{{end}}</p>
+<p class="tm-muted">원본 서버가 제공하는 인증서의 지문과 만료 시각을 확인합니다.{{if ne .Stage "pending"}} {{if .ObserveOnly}}자동 교체는 꺼져 있습니다.{{else}}갱신 결과와 실제 서비스 인증서를 대조합니다.{{end}}{{end}}</p>
 <article class="tm-list cert"><h2{{if .Decision}} class="tm-error"{{end}}>{{.Label}}</h2>
 <dl>{{if .Domain}}<dt>원본</dt><dd>{{.Domain}}</dd>{{end}}<dt>최근 관측 시각 (UTC)</dt><dd>{{if .Fingerprint}}{{.Checked}}{{else}}미관측{{end}}</dd>
 {{if and .Checked (not .Fingerprint)}}<dt>마지막 확인 시도 (UTC)</dt><dd>{{.Checked}}</dd>{{end}}<dt>만료 시각 (UTC)</dt><dd>{{or .Expires "미관측"}}</dd>

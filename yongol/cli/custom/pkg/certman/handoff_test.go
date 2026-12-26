@@ -59,7 +59,7 @@ func TestPageStates(t *testing.T) {
 		attempt = "<dt>마지막 확인 시도 (UTC)</dt>"
 		unseen  = "<dt>최근 관측 시각 (UTC)</dt><dd>미관측</dd>"
 		off     = "자동 교체는 꺼져"
-		replace = "원본 인증서를 교체합니다"
+		replace = "실제 서비스 인증서를 대조합니다"
 	)
 	seen := func(at time.Time) string { return "<dt>최근 관측 시각 (UTC)</dt><dd>" + stamp(at) + "</dd>" }
 	for _, tc := range []struct {

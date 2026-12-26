@@ -27,6 +27,7 @@ import (
 func randomID() string { return strings.ToLower(rand.Text()) }
 
 type config struct {
+	Mode        string `json:"mode"`
 	ObserveOnly *bool  `json:"observe_only"`
 	Domain      string `json:"domain"`
 	Mount       string `json:"mount"`
@@ -61,13 +62,18 @@ func (c config) mounted() (pair, error) {
 type exchange func(context.Context, request) (receipt, error)
 
 func (c config) exchange(ctx context.Context, req request) (receipt, error) {
+	var response receipt
+	err := c.roundTrip(ctx, req, &response, 65*time.Second)
+	return response, err
+}
+func (c config) roundTrip(ctx context.Context, req, outValue any, limit time.Duration) error {
 	key, err := readFile(c.KeyFile)
 	if err != nil {
-		return receipt{}, errCert
+		return errCert
 	}
 	signer, err := ssh.ParsePrivateKey(key)
 	if err != nil || !strings.HasPrefix(c.HostKey, "SHA256:") {
-		return receipt{}, errCert
+		return errCert
 	}
 	settings := &ssh.ClientConfig{User: "certman", Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
@@ -78,39 +84,38 @@ func (c config) exchange(ctx context.Context, req request) (receipt, error) {
 		}}
 	conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", c.SSH)
 	if err != nil {
-		return receipt{}, err
+		return err
 	}
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
-	if conn.SetDeadline(time.Now().Add(65*time.Second)) != nil {
-		return receipt{}, errCert
+	if conn.SetDeadline(time.Now().Add(limit)) != nil {
+		return errCert
 	}
 	remote, channels, requests, err := ssh.NewClientConn(conn, c.SSH, settings)
 	if err != nil {
-		return receipt{}, errCert
+		return errCert
 	}
 	client := ssh.NewClient(remote, channels, requests)
 	defer client.Close()
 	s, err := client.NewSession()
 	if err != nil {
-		return receipt{}, errCert
+		return errCert
 	}
 	defer s.Close()
 	data, err := json.Marshal(req)
 	if err != nil {
-		return receipt{}, errCert
+		return errCert
 	}
 	s.Stdin = bytes.NewReader(data)
 	out, err := s.StdoutPipe()
 	if err != nil || s.Shell() != nil {
-		return receipt{}, errCert
+		return errCert
 	}
-	var response receipt
-	if decode(io.LimitReader(out, 2048), &response) != nil || s.Wait() != nil {
-		return receipt{}, io.ErrUnexpectedEOF
+	if decode(io.LimitReader(out, 2048), outValue) != nil || s.Wait() != nil {
+		return io.ErrUnexpectedEOF
 	}
-	return response, nil
+	return nil
 }
 
 type report struct {
@@ -327,7 +332,7 @@ var active atomic.Pointer[runtime]
 
 func Open(c tm.Context, _ tm.Backing) error {
 	cfg, err := load()
-	if err != nil || !filepath.IsAbs(cfg.KeyFile) || !filepath.IsAbs(cfg.Mount) || cfg.HostKey == "" || cfg.SSH == "" {
+	if err != nil || !filepath.IsAbs(cfg.KeyFile) || (cfg.Mode != "certbot" && !filepath.IsAbs(cfg.Mount)) || !cfg.validMode() || cfg.HostKey == "" || cfg.SSH == "" {
 		return errCert
 	}
 	ctx, cancel := context.WithCancel(tm.GoContext(c))
@@ -348,6 +353,10 @@ func Close(_ tm.Context, _ tm.Backing) error {
 	return nil
 }
 func (cfg config) loop(ctx context.Context) {
+	if cfg.Mode == "certbot" {
+		cfg.runCertbot(ctx)
+		return
+	}
 	var err error
 	var bus reporter
 	defer bus.close()
