@@ -82,6 +82,9 @@ func (c config) roundTrip(ctx context.Context, req, outValue any, limit time.Dur
 			}
 			return nil
 		}}
+	if c.Mode == "certbot" {
+		settings.HostKeyAlgorithms = []string{ssh.KeyAlgoED25519}
+	}
 	conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", c.SSH)
 	if err != nil {
 		return err

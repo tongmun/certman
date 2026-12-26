@@ -18,7 +18,7 @@ cert-manager가 갱신한 인증서를 지정한 Apache 원본에 반영하는 �
   "domain": "origin.example.test",
   "observe_only": false,
   "ssh": "bastion.example.test:22",
-  "host_key": "SHA256:<호스트 공개키 지문>",
+  "host_key": "SHA256:<ED25519 호스트 공개키 지문>",
   "key_file": "/run/origin-ssh/id_ed25519"
 }
 ```
